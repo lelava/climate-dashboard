@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background-color: #ffffff; margin: 0; padding: 10px; font-family: sans-serif; overflow: hidden; }
+    canvas { width: 100% !important; height: 95vh !important; }
+  </style>
+</head>
+<body>
+  <canvas id="homeyTrackerChart"></canvas>
+  <script>
+    // Paste your current active Google Apps Script macro link here:
+    const webAppUrl = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+
+    async function loadChartData() {
+      try {
+        const response = await fetch(webAppUrl);
+        const json = await response.json();
+        const dataBlock = json.data;
+
+        // 1. Extract separate data tracks from the payload
+        const labels = dataBlock.IndoorTrend.slice(2).map(item => item.name);
+        const indoorData = dataBlock.IndoorTrend.slice(2).map(item => item.value);
+        const outdoorData = dataBlock.OutdoorTrend.slice(2).map(item => item.value);
+        const parisData = dataBlock.ParisTrend.slice(2).map(item => item.value);
+
+        // 2. Identify the dynamic weather margins
+        const allNums = [...indoorData, ...outdoorData, ...parisData];
+        const computedMin = Math.floor(Math.min(...allNums) - 1);
+        const computedMax = Math.ceil(Math.max(...allNums) + 1);
+
+        // 3. Render the perfectly custom chart layout
+        const ctx = document.getElementById('homeyTrackerChart').getContext(2d);
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Indoor',
+                data: indoorData,
+                borderColor: '#1a1a1a', // Sharp dark neutral
+                borderWidth: 3,
+                pointRadius: 0,        // NO DOTS!
+                tension: 0.3          // Smooth curve lines
+              },
+              {
+                label: 'Outdoor',
+                data: outdoorData,
+                borderColor: '#7f7f7f', // Distinct mid-grey
+                borderWidth: 2,
+                borderDash: [6, 6],    // Clean dashed line
+                pointRadius: 0,        // NO DOTS!
+                tension: 0.3
+              },
+              {
+                label: 'Paris',
+                data: parisData,
+                borderColor: '#b3b3b3', // Light accent grey
+                borderWidth: 2,
+                borderDash: [2, 4],    // Dotted line
+                pointRadius: 0,        // NO DOTS!
+                tension: 0.3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: true, position: 'top' } },
+            scales: {
+              y: {
+                min: computedMin, // Dynamic floor adjustment!
+                max: computedMax, // Dynamic ceiling adjustment!
+                grid: { color: '#f0f0f0' }
+              },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      } catch (err) {
+        console.error("Error loading chart data arrays:", err);
+      }
+    }
+    loadChartData();
+  </script>
+</body>
+</html>
